@@ -1,0 +1,19 @@
+module.exports.authService = require('./auth.service');
+module.exports.emailService = require('./email.service');
+module.exports.tokenService = require('./token.service');
+module.exports.userService = require('./user.service');
+module.exports.variableService = require('./variable.service');
+module.exports.messageTemplateService = require('./message_template.service');
+module.exports.roleService = require('./role.service');
+module.exports.permissionService = require('./permissions.service');
+module.exports.uploadService = require('./upload.service');
+module.exports.countryService = require('./country.service');
+module.exports.stateService = require('./state.service');
+module.exports.cityService = require('./city.service');
+module.exports.categoryService = require('./category.service');
+module.exports.reliefService = require('./relief.service');
+module.exports.regionService = require('./region.service');
+module.exports.reliefSponsorService = require('./reliefSponsor.service');
+module.exports.beneficiaryService = require('./beneficiary.service');
+module.exports.reviewService = require('./review.service');
+

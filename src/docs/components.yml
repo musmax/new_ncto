@@ -1,0 +1,721 @@
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        username:
+          type: string
+        phoneNumber:
+          type: string
+        profileImage:
+          type: string
+        languages:
+          $ref: '#/components/schemas/LanguageList'
+        countryId:
+          type: number
+        about:
+          type: string
+        title:
+          type: string
+      example:
+        id: 5ebac534954b54139806c112
+        email: admin@example.com
+        firstName: John
+        lastName: Doe
+        username: johndoe
+        phoneNumber: "12345678"
+        profileImage: http://profileimage.jpg
+        language: English
+        countryId: 234
+        languageId: 1
+        about: I am a software developer
+        title: Software Developer
+
+    UserUpdateBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        username:
+          type: string
+        phoneNumber:
+          type: string
+        profileImage:
+          type: string
+        languageIds:
+          type: array
+          items:
+            type: number
+        countryId:
+          type: number
+        about:
+          type: string
+        title:
+          type: string
+      example:
+        firstName: John
+        lastName: Doe
+        username: johndoe
+        phoneNumber: "12345678"
+        profileImage: http://profileimage.jpg
+        languageIds: [1, 2]
+        countryId: 234
+        about: I am a software developer
+        title: Software Developer
+
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+        expires:
+          type: string
+          format: date-time
+      example:
+        token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1ZWJhYzUzNDk1NGI1NDEzOTgwNmMxMTIiLCJpYXQiOjE1ODkyOTg0ODQsImV4cCI6MTU4OTMwMDI4NH0.m1U63blB0MLej_WfB7yC2FTMnCziif9X8yzwDEfJXAg
+        expires: 2020-05-12T16:18:04.793Z
+
+    Variable:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      example:
+        id: 2343953
+        name: username
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      example:
+        name: liquid gas
+        description: liquid gas
+        url: http://image.jpg
+        type: product
+
+
+    Relief:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, under-review, approved]
+        amount:
+          type: number
+        paymentMethod:
+          type: string
+          enum: [cash, kind]
+        paymentMechanism:
+          type: string
+        currency:
+          type: string
+        amountPerBenefactor:
+          type: number
+        paymentCycle:
+          type: string
+          enum: [monthly, weekly, quarterly]
+        paymentType:
+          type: string
+          enum: [recurrent, one-time]
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        reviewerId:
+          type: integer
+        sponsors:
+          type: array
+          items:
+            type: object
+            properties:
+              sponsorId:
+                type: integer
+              contributionAmount:
+                type: number
+                minimum: 0
+        beneficaryLocationMetrics:
+          type: object
+          properties:
+            regions:
+              type: array
+              items:
+                type: string
+            stateIndicator:
+              type: string
+              enum: [origin, residence]
+            states:
+              type: array
+              items:
+                type: object
+                properties:
+                  state:
+                    type: string
+                  cities:
+                    type: array
+                    items:
+                      type: string
+        reliefQuotas:
+          type: array
+          items:
+            type: object
+            properties:
+              stateId:
+                type: integer
+              quota:
+                type: integer
+      example:
+        id: 1
+        title: Food relief for Lagos residents
+        description: Monthly food support for low-income residents in Lagos.
+        status: pending
+        amount: 1000000
+        paymentMethod: cash
+        paymentMechanism: bank-transfer
+        currency: NGN
+        amountPerBenefactor: 10000
+        paymentCycle: monthly
+        paymentType: recurrent
+        startDate: 2025-01-01
+        endDate: 2025-03-31
+        reviewerId: 2
+        beneficaryIds: [1, 2, 3]
+        sponsors:
+          - sponsorId: 1
+            contributionAmount: 100000000
+          - sponsorId: 2
+            contributionAmount: 50000000
+        beneficaryLocationMetrics:
+          regions: ["South West"]
+          stateIndicator: origin
+          states:
+            - state: Lagos
+              cities: ["Agege", "Surulere"]
+        reliefQuotas:
+          - stateId: 25
+            quota: 1000
+        disbursement_conditions:
+          - condition: "age"
+            value: 18
+          - condition: 'gender'
+            value: 'male'
+          - condition: 'incomeLevel'
+            value: 'medium'
+          - condition: 'maritalStatus'
+            value: 'married'
+          - condition: 'religion'
+            value: 'christianity'
+
+    ReliefUpdateBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, under-review, approved]
+        amount:
+          type: number
+        paymentMethod:
+          type: string
+          enum: [cash, kind]
+        paymentMechanism:
+          type: string
+        currency:
+          type: string
+        amountPerBenefactor:
+          type: number
+        paymentCycle:
+          type: string
+          enum: [monthly, weekly, quarterly]
+        paymentType:
+          type: string
+          enum: [recurrent, one-time]
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        reviewerId:
+          type: integer
+        stateIndicator:
+          type: string
+          enum: [origin, residence]
+        sponsors:
+          type: array
+          items:
+            type: object
+            properties:
+              sponsorId:
+                type: integer
+              contributionAmount:
+                type: number
+                minimum: 0
+        regionIds:
+          type: array
+          items:
+            type: integer
+        countryIds:
+          type: array
+          items:
+            type: integer
+        reliefQuotas:
+          type: array
+          items:
+            type: object
+            properties:
+              stateId:
+                type: integer
+              quota:
+                type: integer
+        beneficaryLocationMetrics:
+          type: object
+          properties:
+            regions:
+              type: array
+              items:
+                type: string
+            stateIndicator:
+              type: string
+              enum: [origin, residence]
+            states:
+              type: array
+              items:
+                type: object
+                properties:
+                  state:
+                    type: string
+                  cities:
+                    type: array
+                    items:
+                      type: string
+        beneficaryIds:
+          type: array
+          items:
+            type: integer
+      example:
+        title: Updated Food relief for Lagos residents
+        status: approved
+        amount: 1500000
+        sponsors:
+          - sponsorId: 1
+            contributionAmount: 150000000
+          - sponsorId: 3
+            contributionAmount: 75000000
+
+    MessageTemplate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        emailSubject:
+          type: string
+        emailBody:
+          type: string
+        smsSubject:
+          type: string
+        smsBody:
+          type: string
+      example:
+        title: Welcome Email
+        description: Welcome email to new users
+        emailSubject: Welcome to the platform
+        emailBody: Hello {{username}}, welcome to the platform
+        smsSubject: Welcome to the platform
+        smsBody: Hello {{username}}, welcome to the platform
+
+    Role:
+      type: object
+      properties:
+        title:
+          type: string
+          required: true
+        description:
+          type: string
+          required: true
+        permissions:
+          type: array
+          items:
+            type: integer
+            required: true
+      example:
+        title: Admin
+        description: All admin
+        permissions: [1, 2, 3]
+
+    Permission:
+      type: object
+      properties:
+        name:
+          type: string
+          required: true
+        value:
+          type: string
+          required: true
+        groupName:
+          type: string
+          required: true
+        description:
+          type: string
+          required: true
+      example:
+        name: Manage Users
+        value: users.manage
+        groupName: Users Permission
+        description: Permission to create, delete and modify users
+
+    TestInvitation:
+      type: object
+      properties:
+        messageId:
+          type: number
+          required: true
+        testId:
+          type: number
+          required: true
+        expiresIn:
+          type: number
+          required: true
+        expireType:
+          type: string
+          required: true
+        file:
+          type: string
+          required: true
+
+    Country:
+      type: object
+      properties:
+        name:
+          type: string
+          required: true
+        code:
+          type: string
+          required: true
+      example:
+        name: Nigeria
+        code: NG
+
+    CountryList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Country'
+    
+    Language:
+      type: object
+      properties:
+        name:
+          type: string
+          required: true
+      example:
+        name: English
+
+    Upload:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            url:
+              type: string
+      example:
+        success: true
+        message: File uploaded successfully
+        data:
+          url: http://image.jpg
+
+    LanguageList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Language'
+
+    State:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        parentId:
+          type: number
+        region:
+          type: string
+      example:
+        name: Lagos
+        region: South West
+
+    Cities:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        parentId:
+          type: number
+      example:
+        name: Agege
+
+    Region:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        acronym:
+          type: string
+      example:
+        id: 1
+        title: South West
+        description: South Western region of Nigeria
+        acronym: SW
+
+    RegionList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Region'
+
+    ReliefSponsor:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        logo:
+          type: string
+      example:
+        id: 1
+        title: World Food Program
+        description: International food relief organization
+        logo: https://example.com/wfp-logo.png
+
+    ReliefSponsorList:
+      type: array
+      items:
+        $ref: '#/components/schemas/ReliefSponsor'
+
+    Beneficiary:
+      type: object
+      properties:
+        id:
+          type: integer
+        surname:
+          type: string
+        firstName:
+          type: string
+        otherName:
+          type: string
+        fullName:
+          type: string
+        address:
+          type: string
+        dob:
+          type: string
+          format: date
+        sex:
+          type: string
+          enum: [male, female]
+        relationship:
+          type: string
+        nidhh:
+          type: string
+        nin:
+          type: string
+        bvn:
+          type: string
+        telephoneNo:
+          type: string
+        bankName:
+          type: string
+        accountName:
+          type: string
+        accountNo:
+          type: string
+        stateOfOrigin:
+          type: string
+        cityOfOrigin:
+          type: string
+        stateOfResidence:
+          type: string
+        cityOfResidence:
+          type: string
+      example:
+        id: 1
+        surname: Doe
+        firstName: John
+        otherName: Michael
+        fullName: John Michael Doe
+        address: "123 Example Street, Lagos"
+        dob: 1990-01-01
+        sex: male
+        relationship: self
+        nidhh: "NIDHH123456"
+        nin: "12345678901"
+        bvn: "10987654321"
+        telephoneNo: "08012345678"
+        bankName: "Example Bank"
+        accountName: "John Doe"
+        accountNo: "0123456789"
+        stateOfOrigin: "Lagos"
+        cityOfOrigin: "Agege"
+        stateOfResidence: "Ogun"
+        cityOfResidence: "Abeokuta"
+        maritalStatus: "married"
+        householdSize: 4
+        occupation: "Software Engineer"
+        incomeLevel: "medium"
+        religion: "Christianity"
+
+    BeneficiaryList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Beneficiary'
+
+    CategoryList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Category'
+
+    ReliefList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Relief'
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        verdict:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+        userId:
+          type: integer
+        reliefId:
+          type: integer
+      example:
+        id: 1
+        verdict: approved
+        reason: All validation checks passed
+        userId: 5
+        reliefId: 1
+
+    ReviewList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Review'
+
+    AuthTokens:
+      type: object
+      properties:
+        access:
+          $ref: '#/components/schemas/Token'
+        refresh:
+          $ref: '#/components/schemas/Token'
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: number
+        message:
+          type: string
+
+  responses:
+    DuplicateEmail:
+      description: Email already taken
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 400
+            message: Email already taken
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 401
+            message: Please authenticate
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 403
+            message: Forbidden
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 404
+            message: Not found
+    EmailUnverified:
+      description: Email not verified
+      content:
+        application/json:
+          schema:
+            code: number
+            isVerified: boolean
+            email: string
+            message: string
+          example:
+            code: 401
+            isVerified: false
+            email: newuser@example.com
+            message: "Please verify your email to login. We have sent you a verification email."
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
