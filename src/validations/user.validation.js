@@ -11,13 +11,16 @@ const createUser = {
     username: Joi.string().required(),
     isEmailVerified: Joi.boolean().default(true),
     role: Joi.array().items(Joi.number()).required(),
-    userType: Joi.string().valid('admin', 'user').default('user'),
+    userType: Joi.string().valid('admin', 'user', 'ncto', 'client').default('user'),
+    departmentId: Joi.number(),
   }),
 };
 
 const getUsers = {
   query: Joi.object().keys({
     firstName: Joi.string(),
+    lastName: Joi.string(),
+    organisationId: Joi.number(),
     role: Joi.string(),
     limit: Joi.number().integer(),
     page: Joi.number().integer(),
@@ -48,6 +51,7 @@ const updateUser = {
       about: Joi.string(),
       role: Joi.array().items(Joi.number()),
       languageIds: Joi.array().items(Joi.number()),
+      departmentId: Joi.number(),
     })
     .min(1),
 };
@@ -77,6 +81,22 @@ const updatePassword = {
   }),
 };
 
+const addOrganisation = {
+  body: Joi.object().keys({
+    name: Joi.string().required(),
+    cac_reg_no: Joi.string(),
+    tin_no: Joi.string(),
+    description: Joi.string(),
+    logo: Joi.string().uri(),
+    website: Joi.string().uri(),
+    industry: Joi.string(),
+    size: Joi.string().valid('small', 'medium', 'large', 'enterprise'),
+    address: Joi.string(),
+    phone: Joi.string(),
+    email: Joi.string().email().required(),
+  }),
+};
+
 module.exports = {
   createUser,
   getUsers,
@@ -86,4 +106,5 @@ module.exports = {
   validateEmail,
   validateUsername,
   updatePassword,
+  addOrganisation,
 };

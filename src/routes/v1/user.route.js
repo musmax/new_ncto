@@ -8,22 +8,26 @@ const router = express.Router();
 
 router
   .route('/')
-  .post(auth('users.add'), validate(userValidation.createUser), userController.createUser)
-  .get(auth('users.view'), validate(userValidation.getUsers), userController.getUsers);
+  .post(auth(), validate(userValidation.createUser), userController.createUser)
+  .get(auth(), validate(userValidation.getUsers), userController.getUsers);
 
-router.route('/me').get(auth('users.view'), userController.getMe);
+router
+  .route('/organisation')
+  .post(auth(), validate(userValidation.addOrganisation), userController.addOrganisation);
+
+router.route('/me').get(auth(), userController.getMe);
 router.route('/validate/email').get(validate(userValidation.validateEmail), userController.validateEmail);
 router.route('/validate/username').get(validate(userValidation.validateUsername), userController.validateUsername);
 
 router
   .route('/password')
-  .patch(auth('users.manage'), validate(userValidation.updatePassword), userController.updateUserPassword);
+  .patch(auth(), validate(userValidation.updatePassword), userController.updateUserPassword);
 
 router
   .route('/:userId')
-  .get(auth('users.view'), validate(userValidation.getUser), userController.getUser)
-  .patch(auth('users.manage'), validate(userValidation.updateUser), userController.updateUser)
-  .delete(auth('users.delete'), validate(userValidation.deleteUser), userController.deleteUser);
+  .get(auth(), validate(userValidation.getUser), userController.getUser)
+  .patch(auth(), validate(userValidation.updateUser), userController.updateUser)
+  .delete(auth(), validate(userValidation.deleteUser), userController.deleteUser);
 
 module.exports = router;
 
@@ -82,7 +86,7 @@ module.exports = router;
  *                 example: [1, 2]
  *               userType:
  *                 type: string
- *                 enum: [admin, user]
+ *                 enum: [admin, user, ncto, client]
  *                 description: User type
  *                 example: user
  *             example:
@@ -121,6 +125,16 @@ module.exports = router;
  *           type: string
  *         description: First name
  *       - in: query
+ *         name: lastName
+ *         schema:
+ *           type: string
+ *         description: Last name
+ *       - in: query
+ *         name: organisationId
+ *         schema:
+ *           type: number
+ *         description: Organisation id
+ *       - in: query
  *         name: limit
  *         schema:
  *           type: integer
@@ -158,6 +172,85 @@ module.exports = router;
  *                 totalResults:
  *                   type: integer
  *                   example: 1
+ *       "401":
+ *         $ref: '#/components/responses/Unauthorized'
+ *       "403":
+ *         $ref: '#/components/responses/Forbidden'
+ */
+
+
+/**
+ * @swagger
+ * /users/organisation:
+ *   post:
+ *     summary: Create an organisation
+ *     description: Only admins can create other users.
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - fisrtName
+ *               - lastName
+ *               - email
+ *               - username
+ *               - password
+ *               - role
+ *             properties:
+ *               firstName:
+ *                 type: string
+ *               lastName:
+ *                  type: string
+ *               username:
+ *                  type: string
+ *               phoneNumber:
+ *                  type: string
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: must be unique
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 minLength: 8
+ *                 description: At least one number and one letter
+ *               role:
+ *                 type: array
+ *                 items:
+ *                   type: number
+ *                 description: Role id
+ *                 example: [1, 2]
+ *               userType:
+ *                 type: string
+ *                 enum: [admin, user, ncto, client]
+ *                 description: User type
+ *                 example: user
+ *             example:
+ *               name: fake organisation name
+ *               email: fake@example.com
+ *               industry: technology
+ *               cac_reg_no: "1234567890"
+ *               tin_no: "5533213344"
+ *               logo: https://example.com/logo.png
+ *               website: https://example.com
+ *               size: medium
+ *               address: 123 Main St, Anytown, USA
+ *               phone: "+1234567890"
+ *               description: A leading technology solutions company
+ *     responses:
+ *       "201":
+ *         description: Created
+ *         content:
+ *           application/json:
+ *             schema:
+ *                $ref: '#/components/schemas/User'
+ *       "400":
+ *         $ref: '#/components/responses/DuplicateEmail'
  *       "401":
  *         $ref: '#/components/responses/Unauthorized'
  *       "403":

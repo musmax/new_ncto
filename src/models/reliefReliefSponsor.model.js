@@ -26,6 +26,11 @@ const ReliefReliefSponsor = sequelize.define('relief_relief_sponsor', {
     defaultValue: 0,
     comment: 'Amount contributed by this sponsor to this relief',
   },
+  currency: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    defaultValue: 'NGN',
+  },
 }, {
   tableName: 'relief_relief_sponsors',
   timestamps: true,

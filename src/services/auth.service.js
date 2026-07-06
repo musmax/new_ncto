@@ -3,6 +3,9 @@ const tokenService = require('./token.service');
 const userService = require('./user.service');
 const { User } = require('../models/user.model');
 const { Token } = require('../models/token.model');
+const { Role } = require('../models/role.model');
+const { Permission } = require('../models/permission.model');
+const { Organisation } = require('../models/organisation.model');
 const ApiError = require('../utils/ApiError');
 const { tokenTypes } = require('../config/tokens');
 const { sendVerificationEmail, sendLoginTokenEmail } = require('./email.service');
@@ -119,7 +122,7 @@ const extractPermissions = (user) => {
       return null;
     })
   );
-  const userType = user.dataValues.userType.name;
+  const userType = user.dataValues.userType;
 
   return { roles, permissions, userType };
 };
@@ -143,7 +146,7 @@ const handleSendEmailVerificationToken = async (user) => {
 };
 
 /**
- * Request login token - Step 1: Validate credentials and send 6-digit token
+ * Request login token - Step 1: Validate credentials and return 6-digit token
  * @param {string} emailOrUsername
  * @param {string} password
  * @returns {Promise<Object>}
@@ -156,14 +159,26 @@ const requestLoginToken = async (emailOrUsername, password) => {
     throw new ApiError(httpStatus.UNAUTHORIZED, 'Please verify your email to login');
   }
 
-  // Generate and send 6-digit login token
+  // lets see if the user belong to an organisation
+  const organisation = await Organisation.findOne({ where: { id: user.dataValues.organizationId, isDefault: false} });
+  if (organisation) {
+    // Only force password change for organisation-owned default accounts (temp password onboarding)
+    if (user.organisationOwned && !user.hasChangedPassword) {
+      throw new ApiError(httpStatus.UNAUTHORIZED, 'Please change your password before logging in');
+    }
+  }
+
+  // Generate 6-digit login token
   const loginToken = await tokenService.generateLoginTokenForUser(user.dataValues.id);
+
+  // TODO: Uncomment when email service is available
   await sendLoginTokenEmail(user.dataValues.email, loginToken);
 
   return {
     success: true,
-    message: 'Login token sent to your email',
+    message: 'Login token generated successfully',
     email: user.dataValues.email,
+    token: loginToken, // Return token to frontend (temporary - until email service is up)
   };
 };
 
@@ -194,6 +209,83 @@ const loginWithToken = async (emailOrUsername, token) => {
   return user;
 };
 
+/**
+ * Change password for organisation user
+ * @param {string} email
+ * @param {string} newPassword
+ * @param {string} confirmPassword
+ * @returns {Promise<void>}
+ */
+const changeOrgPassword = async (email, newPassword, confirmPassword) => {
+  // Validate passwords match
+  if (newPassword !== confirmPassword) {
+    throw new ApiError(httpStatus.BAD_REQUEST, 'Passwords do not match');
+  }
+
+  // Find organisation user by email
+  const user = await User.findOne({
+    where: { email, organisationOwned: true },
+  });
+
+  if (!user) {
+    throw new ApiError(httpStatus.NOT_FOUND, 'Organisation user not found');
+  }
+
+  // Update password
+  await userService.updateUserById(user.id, {
+    password: newPassword,
+    hasChangedPassword: true,
+  });
+};
+
+/**
+ * Login organisation user with email and password
+ * @param {string} email
+ * @param {string} password
+ * @returns {Promise<User>}
+ */
+const loginOrgUser = async (email, password) => {
+  // Find organisation user by email
+  const user = await User.findOne({
+    where: { email, organisationOwned: true },
+    include: [
+      {
+        model: Role,
+        as: 'roles',
+        attributes: ['name'],
+        through: { attributes: [] },
+        include: [
+          {
+            model: Permission,
+            attributes: { exclude: ['createdAt', 'updatedAt'] },
+            through: { attributes: [] },
+          },
+        ],
+      },
+      {
+        model: Organisation,
+        as: 'organisation',
+        attributes: ['id', 'name'],
+      },
+    ],
+  });
+
+  if (!user || !(await userService.isPasswordMatch(password, user.dataValues))) {
+    throw new ApiError(httpStatus.UNAUTHORIZED, 'Incorrect email or password');
+  }
+
+  // Check if password has been changed
+  if (!user.hasChangedPassword) {
+    throw new ApiError(httpStatus.UNAUTHORIZED, 'Please change your password before logging in');
+  }
+
+  delete user.dataValues.password;
+
+  // Update last login
+  await User.update({ lastLogin: new Date() }, { where: { id: user.dataValues.id } });
+  return user;
+};
+
 module.exports = {
   loginUserWithEmailAndPassword,
   logout,
@@ -204,4 +296,6 @@ module.exports = {
   handleSendEmailVerificationToken,
   requestLoginToken,
   loginWithToken,
+  changeOrgPassword,
+  loginOrgUser,
 };

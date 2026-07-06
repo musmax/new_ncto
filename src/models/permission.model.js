@@ -22,6 +22,11 @@ const Permission = sequelize.define('permission', {
     allowNull: false,
     trim: true,
   },
+  isRelief: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+    allowNull: false,
+  },
 });
 
 module.exports = { Permission };

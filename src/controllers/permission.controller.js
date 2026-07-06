@@ -16,7 +16,13 @@ const getPermissionById = catchAsync(async (req, res) => {
   res.status(httpStatus.OK).send(permission);
 });
 
+const getReliefPermissions = catchAsync(async (req, res) => {
+  const permissions = await permissionService.getReliefPermissions();
+  res.status(httpStatus.OK).send(permissions);
+});
+
 module.exports = {
   getPermissions,
   getPermissionById,
+  getReliefPermissions,
 };

@@ -1,0 +1,43 @@
+# ============================================
+# REMITA CONFIGURATION - Add these to your .env file
+# ============================================
+# Remita API Base URL (Demo/Production)
+REMITA_BASE_URL=https://api-demo.systemspecsng.com
+
+# ============================================
+# RITS v3 Credentials (for Connect Gateway API)
+# Used for: Bank list, Transaction status, etc.
+# ============================================
+REMITA_USERNAME=NO55JXXMVGFKAADF
+REMITA_PASSWORD=5QX62KY4KHLG3FD4V6GKE6MPKH8C8EAS
+
+# ============================================
+# RITS v2 Credentials (for Bulk Payment API)
+# Used for: Bulk payment transfers
+# ============================================
+REMITA_MERCHANT_ID=DEMOMDA1234
+REMITA_API_KEY=REVNT01EQTEyMzR8REVNT01EQQ==
+REMITA_API_TOKEN=bmR1ZFFFWEx5R2c2NmhnMEk5a25WenJaZWZwbHFFYldKOGY0bHlGZnBZQ1N5WEpXU2Y1dGt3PT0=
+REMITA_ENCRYPTION_KEY=nbzjfdiehurgsxct
+REMITA_ENCRYPTION_IV=sngtmqpfurxdbkwj
+
+# ============================================
+# Service Type ID (for Direct Debit/Standing Order)
+# Optional - only needed if using Direct Debit
+# ============================================
+REMITA_SERVICE_TYPE_ID=35126630
+
+# ============================================
+# Alternative/Additional Credentials
+# (If your API uses different authentication)
+# ============================================
+# REMITA_SECRET_KEY=your_secret_key_here
+
+# ============================================
+# TEST CARDS (for testing payment flows)
+# ============================================
+# CARD: 5178 6810 0000 0002
+# Expire Date: 05/30
+# CCV: 000
+# OTP: 123456
+

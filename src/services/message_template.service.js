@@ -1,9 +1,31 @@
 const httpStatus = require('http-status');
 const { Op } = require('sequelize');
 const ApiError = require('../utils/ApiError');
+const logger = require('../config/logger');
 const { sequelize } = require('../config/database');
 const { MessageTemplate } = require('../models/message_template.model');
 const { Variable } = require('../models/variable.model');
+
+const variableNamesFromRecords = (records) =>
+  (records || []).map((v) => (typeof v === 'string' ? v : v.name || v.dataValues?.name)).filter(Boolean);
+
+const findMissingVariableNames = (requestedNames, foundRecords) => {
+  const found = new Set(variableNamesFromRecords(foundRecords));
+  return requestedNames.filter((name) => !found.has(name));
+};
+
+const assertAllVariablesExist = (requestedNames, foundRecords, context = {}) => {
+  const missing = findMissingVariableNames(requestedNames, foundRecords);
+  if (!missing.length) return;
+  const templateTitle = context.templateTitle || context.title || 'unknown';
+  logger.error(
+    `[message_template] Missing variables for template "${templateTitle}": ${missing.join(', ')} (requested: ${requestedNames.join(', ')})`
+  );
+  throw new ApiError(
+    httpStatus.BAD_REQUEST,
+    `Some variables do not exist for template "${templateTitle}": ${missing.join(', ')}`
+  );
+};
 
 /**
  * Get all message templates
@@ -68,7 +90,7 @@ const getMessageTemplateByTitle = async (title) => {
  * @returns {Promise<String>}
  */
 const convertTemplateToMessage = async (template, values) => {
-  return template.replace(/{{(\w+)}}/g, (match, key) => values[key] || match);
+  return template.replace(/{{\s*(\w+)\s*}}/g, (match, key) => values[key] || match);
 };
 
 /**
@@ -85,10 +107,11 @@ const resolveMessageTemplateVariables = async (messageTemplate, variables) => {
     where: { name: variables.map((variable) => variable.name) },
   });
 
-  // check if all variables exist
-  if (variablesObject.length !== variables.length) {
-    throw new ApiError(httpStatus.BAD_REQUEST, 'Some variables do not exist');
-  }
+  assertAllVariablesExist(
+    variableNamesFromRecords(variables),
+    variablesObject,
+    { templateTitle: messageTemplate?.title || messageTemplate?.dataValues?.title }
+  );
 
   // get existing variables
   const existingVariables = await messageTemplate.getVariables();
@@ -136,10 +159,12 @@ const createMessageTemplate = async (messageTemplateBody) => {
     // find variables by name
     const foundVariables = await Variable.findAll({ where: { name: variables.map((variable) => variable.name) } });
 
-    // check if all variables exist
-    if (foundVariables.length !== variables.length) {
+    const requestedNames = variableNamesFromRecords(variables);
+    if (foundVariables.length !== requestedNames.length) {
       await transaction.rollback();
-      throw new ApiError(httpStatus.BAD_REQUEST, 'Some variables do not exist');
+      assertAllVariablesExist(requestedNames, foundVariables, {
+        templateTitle: messageTemplate?.title,
+      });
     }
     // set the variables to the message template
     await createdTemplate.setVariables(foundVariables || [], { transaction });

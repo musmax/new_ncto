@@ -10,3 +10,9 @@ yarn-error.log
 
 # Code coverage
 coverage
+
+# Temp approved-payment uploads (processed by background job)
+uploads/approved-payment/
+
+# Local export outputs (large Excel/CSV — do not commit)
+exports/

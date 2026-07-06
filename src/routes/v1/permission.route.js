@@ -6,11 +6,14 @@ const { permissionController } = require('../../controllers');
 
 const router = express.Router();
 
-router.route('/').get(auth('permissions.view'), permissionController.getPermissions);
+router.route('/').get(auth(), permissionController.getPermissions);
+
+
+router.route('/relief').get(auth(), permissionController.getReliefPermissions);
 
 router
   .route('/:permissionId')
-  .get(auth('permissions.view'), validate(permissionValidation.getPermissionById), permissionController.getPermissionById);
+  .get(auth(), validate(permissionValidation.getPermissionById), permissionController.getPermissionById);
 
 module.exports = router;
 
@@ -46,6 +49,25 @@ module.exports = router;
  *         $ref: '#/components/responses/Unauthorized'
  *       "403":
  *         $ref: '#/components/responses/Forbidden'
+ *
+ * /permissions/relief:
+ *   get:
+ *     summary: Get relief-scoped permissions
+ *     description: Retrieve list of permissions that can be assigned to relief roles.
+ *     tags: [Permissions]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       "200":
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Permission'
+ *       "401":
+ *         $ref: '#/components/responses/Unauthorized'
  */
 
 /**

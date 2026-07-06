@@ -2,6 +2,14 @@ const Joi = require('joi');
 
 const fetchAllBeneficiaries = {
   query: Joi.object().keys({
+    organisationId: Joi.number(),
+    gender: Joi.string().valid('male', 'female'),
+    relationship: Joi.string(),
+    stateOfOrigin: Joi.string(),
+    cityOfOrigin: Joi.string(),
+    stateOfResidence: Joi.string(),
+    cityOfResidence: Joi.string(),
+    hasBeenVerified: Joi.boolean(),
     surname: Joi.string(),
     firstName: Joi.string(),
     otherName: Joi.string(),
@@ -16,8 +24,9 @@ const fetchAllBeneficiaries = {
     cityOfOrigin: Joi.string(),
     stateOfResidence: Joi.string(),
     cityOfResidence: Joi.string(),
-    page: Joi.number().min(1),
-    paginate: Joi.number().min(1),
+    hasBeenVerified: Joi.boolean(),
+    page: Joi.number().integer().min(1).default(1),
+    paginate: Joi.number().integer().min(1).max(100).default(25),
     sortBy: Joi.string().valid('createdAt', 'updatedAt', 'surname', 'firstName').default('createdAt'),
     sortOrder: Joi.string().valid('asc', 'desc').default('desc'),
   }),
@@ -53,10 +62,20 @@ const createBeneficiary = {
   }),
 };
 
+const verifyBeneficiaries = {
+  body: Joi.object().keys({
+    beneficiaryIds: Joi.alternatives().try(
+      Joi.array().items(Joi.number().required()).min(1).required(),
+      Joi.number().required()
+    ).required(),
+  }),
+};
+
 module.exports = {
   fetchAllBeneficiaries,
   fetchBeneficiaryById,
   createBeneficiary,
+  verifyBeneficiaries,
 };
 
 

@@ -1,7 +1,7 @@
 {
   "apps": [
     {
-      "name": "test-genius",
+      "name": "ncto-api",
       "script": "src/index.js",
       "instances": 1,
       "autorestart": true,

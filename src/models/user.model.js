@@ -9,6 +9,14 @@ const User = sequelize.define('user', {
     allowNull: false,
     trim: true,
   },
+  hasChangedPassword: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  organisationOwned: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
   lastName: {
     type: DataTypes.STRING,
     allowNull: false,
@@ -50,7 +58,7 @@ const User = sequelize.define('user', {
     defaultValue: false,
   },
   userType: {
-    type: DataTypes.ENUM('admin', 'user'),
+    type: DataTypes.ENUM('admin', 'user', 'ncto', 'client'),
     defaultValue: 'user',
   },
   phoneNumber: {
@@ -170,6 +178,19 @@ const User = sequelize.define('user', {
   bankAccountType: {
     type: DataTypes.ENUM('savings', 'current'),
     allowNull: true,
+  },
+  departmentId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
+  organizationId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
+  balance: {
+    type: DataTypes.DECIMAL(15, 2),
+    allowNull: false,
+    defaultValue: 0,
   },
 });
 

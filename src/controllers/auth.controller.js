@@ -68,6 +68,27 @@ const verifyEmail = catchAsync(async (req, res) => {
   res.status(httpStatus.NO_CONTENT).send();
 });
 
+const changeOrgPassword = catchAsync(async (req, res) => {
+  const { email, newPassword, confirmPassword } = req.body;
+  await authService.changeOrgPassword(email, newPassword, confirmPassword);
+  res.status(httpStatus.NO_CONTENT).send();
+});
+
+const loginOrg = catchAsync(async (req, res) => {
+  const { email, password } = req.body;
+  const user = await authService.loginOrgUser(email, password);
+
+  // Generate tokens
+  const tokens = await tokenService.generateAuthTokens(user.dataValues.id);
+
+  // Modify user object to bring permissions to the front
+  const data = extractPermissions(user);
+  // encrypt user data
+  const encryptedUser = await userService.encryptData({ ...user.dataValues, ...data });
+
+  res.send({ encryptedUser, tokens });
+});
+
 module.exports = {
   register,
   requestLoginToken,
@@ -78,4 +99,6 @@ module.exports = {
   resetPassword,
   sendVerificationEmail,
   verifyEmail,
+  changeOrgPassword,
+  loginOrg,
 };

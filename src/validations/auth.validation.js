@@ -9,7 +9,7 @@ const register = {
     username: Joi.string().required(),
     phoneNumber: Joi.string(),
     lastName: Joi.string().required(),
-    userType: Joi.string().valid('user', 'admin').default('user'),
+    userType: Joi.string().valid('user', 'admin', 'ncto', 'client').default('user'),
     role: Joi.string().valid('user').default('user'),
     isEmailVerified: Joi.boolean().default(false),
   }),
@@ -77,6 +77,21 @@ const verifyEmail = {
   }),
 };
 
+const changeOrgPassword = {
+  body: Joi.object().keys({
+    email: Joi.string().email().required(),
+    newPassword: Joi.string().required().custom(password),
+    confirmPassword: Joi.string().required().custom(password),
+  }),
+};
+
+const loginOrg = {
+  body: Joi.object().keys({
+    email: Joi.string().email().required(),
+    password: Joi.string().required(),
+  }),
+};
+
 module.exports = {
   register,
   login,
@@ -87,4 +102,6 @@ module.exports = {
   resetPassword,
   verifyEmail,
   sendVerificationEmail,
+  changeOrgPassword,
+  loginOrg,
 };

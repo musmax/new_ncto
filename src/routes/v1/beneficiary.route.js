@@ -10,7 +10,11 @@ router
   .route('/')
   .get(auth(), validate(beneficiaryValidation.fetchAllBeneficiaries), beneficiaryController.fetchAllBeneficiaries)
   .post(auth(), validate(beneficiaryValidation.createBeneficiary), beneficiaryController.createBeneficiary);
-  // .post(auth('beneficiary.manage'), validate(beneficiaryValidation.createBeneficiary), beneficiaryController.createBeneficiary);
+
+router
+  .route('/verify')
+  .post(auth(), validate(beneficiaryValidation.verifyBeneficiaries), beneficiaryController.verifyBeneficiaries);
+// .post(auth('beneficiary.manage'), validate(beneficiaryValidation.createBeneficiary), beneficiaryController.createBeneficiary);
 
 router
   .route('/:beneficiaryId')
@@ -41,6 +45,26 @@ module.exports = router;
  *           type: string
  *         description: Beneficiary first name
  *       - in: query
+ *         name: gender
+ *         schema:
+ *           type: string
+ *         description: Beneficiary gender
+ *       - in: query
+ *         name: hasBeenVerified
+ *         schema:
+ *           type: boolean
+ *         description: Beneficiary verification status
+ *       - in: query
+ *         name: stateOfOrigin
+ *         schema:
+ *           type: string
+ *         description: Beneficiary stateOfOrigin
+ *       - in: query
+ *         name: stateOfResidence
+ *         schema:
+ *           type: string
+ *         description: Beneficiary stateOfResidence
+ *       - in: query
  *         name: lastName
  *         schema:
  *           type: string
@@ -55,6 +79,11 @@ module.exports = router;
  *         schema:
  *           type: string
  *         description: Beneficiary BVN
+ *       - in: query
+ *         name: hasBeenVerified
+ *         schema:
+ *           type: boolean
+ *         description: Filter by verification status
  *       - in: query
  *         name: sortBy
  *         schema:
@@ -71,15 +100,18 @@ module.exports = router;
  *       - in: query
  *         name: page
  *         schema:
- *           type: string
- *         description: page number
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number (default 1). Omitting page/paginate still returns one page only.
  *       - in: query
  *         name: paginate
  *         schema:
  *           type: integer
  *           minimum: 1
- *         default: 25
- *         description: Maximum number of beneficiaries.
+ *           maximum: 100
+ *           default: 25
+ *         description: Page size (default 25, max 100). Required for safe listing — never returns all rows.
  *     responses:
  *       "200":
  *         description: OK
@@ -124,6 +156,48 @@ module.exports = router;
  *                   example: Beneficiary created successfully
  *                 data:
  *                   $ref: '#/components/schemas/Beneficiary'
+ */
+
+/**
+ * @swagger
+ * /beneficiaries/verify:
+ *   post:
+ *     summary: Verify beneficiaries
+ *     description: Mark one or more beneficiaries as verified.
+ *     tags: [Beneficiaries]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - beneficiaryIds
+ *             properties:
+ *               beneficiaryIds:
+ *                 oneOf:
+ *                   - type: integer
+ *                   - type: array
+ *                     items:
+ *                       type: integer
+ *                 description: A single beneficiary ID or an array of IDs.
+ *                 example: [1, 2, 3]
+ *     responses:
+ *       "200":
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Beneficiaries verified successfully
  */
 
 /**

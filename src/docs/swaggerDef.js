@@ -15,6 +15,15 @@ const swaggerDef = {
     {
       url: `http://localhost:${config.port}/v1`,
     },
+    {
+      url: `https://nctoadmin.webhostingng.org/v1`,
+    },
+    {
+      url: `https://new-ncto-backend.onrender.com/v1`,
+    },
+    {
+      url: `https://new-ncto-backend-wltn.onrender.com/v1`,
+    },
   ],
 };
 

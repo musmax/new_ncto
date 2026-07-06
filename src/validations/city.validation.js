@@ -5,6 +5,9 @@ const fetchAllCities = {
     stateId: Joi.number(),
     code: Joi.string(),
     name: Joi.string(),
+    stateName: Joi.string(),
+    page: Joi.number().integer(),
+    paginate: Joi.number().integer(),
   }),
 };
 

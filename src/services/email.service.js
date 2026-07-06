@@ -3,6 +3,7 @@ const config = require('../config/config');
 const logger = require('../config/logger');
 const { User } = require('../models/user.model');
 const { convertTemplateToMessage, getMessageTemplateByTitle } = require('./message_template.service');
+const { wrapEmailContent } = require('../utils/emailLayout');
 
 const transport = nodemailer.createTransport(config.email.smtp);
 /* istanbul ignore next */
@@ -18,14 +19,38 @@ if (config.env !== 'test') {
  * @param {string} to
  * @param {string} subject
  * @param {string} text
+ * @param {string} [html]
  * @returns {Promise}
  */
-const sendEmail = async (to, subject, text) => {
+const sendEmail = async (to, subject, text, html) => {
   try {
     const msg = { from: config.email.from, to, subject, text };
+    if (html) {
+      msg.html = html;
+    }
     await transport.sendMail(msg);
   } catch (error) {
     logger.info(error);
+  }
+};
+
+/**
+ * Send an email using a message template
+ * @param {string} to - Recipient email
+ * @param {string} templateTitle - Title of the message template
+ * @param {Object} data - Key-value pairs for template variable replacement
+ * @returns {Promise}
+ */
+const sendTemplatedEmail = async (to, templateTitle, data) => {
+  try {
+    const template = await getMessageTemplateByTitle(templateTitle);
+    const { emailSubject, emailBody } = template.dataValues;
+
+    const text = await convertTemplateToMessage(emailBody, data);
+    const html = wrapEmailContent(text);
+    await sendEmail(to, emailSubject, text, html);
+  } catch (error) {
+    logger.error(`Failed to send templated email (${templateTitle}) to ${to}:`, error);
   }
 };
 
@@ -36,20 +61,13 @@ const sendEmail = async (to, subject, text) => {
  * @returns {Promise}
  */
 const sendResetPasswordEmail = async (to, token) => {
-  // get email template
-  const {
-    dataValues: { emailSubject, emailBody },
-  } = await getMessageTemplateByTitle('Reset_Password');
-
-  // get user information
   const user = await User.findOne({ where: { email: to } });
-  // replace the placeholders with the actual values
-  const text = await convertTemplateToMessage(emailBody, {
-    firstName: user.dataValues.firstName,
+  const data = {
+    firstName: user?.dataValues?.firstName || 'User',
     token,
-  });
+  };
 
-  await sendEmail(to, emailSubject, text);
+  await sendTemplatedEmail(to, 'Reset_Password', data);
 };
 
 /**
@@ -59,13 +77,12 @@ const sendResetPasswordEmail = async (to, token) => {
  * @returns {Promise}
  */
 const sendVerificationEmail = async (to, token) => {
-  const subject = 'Email Verification';
   // replace this url with the link to the email verification page of your front-end app
   const verificationEmailUrl = `http://link-to-app/verify-email?token=${token}`;
-  const text = `Dear user,
-To verify your email, click on this link: ${verificationEmailUrl}
-If you did not create an account, then ignore this email.`;
-  await sendEmail(to, subject, text);
+
+  await sendTemplatedEmail(to, 'Verification_Email', {
+    verificationEmailUrl,
+  });
 };
 
 /**
@@ -75,22 +92,18 @@ If you did not create an account, then ignore this email.`;
  * @returns {Promise}
  */
 const sendLoginTokenEmail = async (to, token) => {
-  const subject = 'Your Login Token';
   const user = await User.findOne({ where: { email: to } });
-  const firstName = user?.dataValues?.firstName || 'User';
-  const text = `Dear ${firstName},
 
-Your login token is: ${token}
-
-This token will expire in 10 minutes. Please use it to complete your login.
-
-If you did not request this token, please ignore this email.`;
-  await sendEmail(to, subject, text);
+  await sendTemplatedEmail(to, 'Login_Token', {
+    firstName: user?.dataValues?.firstName || 'User',
+    token,
+  });
 };
 
 module.exports = {
   transport,
   sendEmail,
+  sendTemplatedEmail,
   sendResetPasswordEmail,
   sendVerificationEmail,
   sendLoginTokenEmail,

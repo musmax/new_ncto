@@ -31,8 +31,12 @@ const errorHandler = (err, req, res, next) => {
     ...(config.env === 'development' && { stack: err.stack }),
   };
 
-  if (config.env === 'development') {
-    logger.error(err);
+  // Production was silent for 4xx/operational errors — ops could not correlate UI actions with logs.
+  const reqLine = `${req.method} ${req.originalUrl || req.url || ''}`.trim();
+  if (statusCode >= 500) {
+    logger.error(`API ${reqLine} ${statusCode} ${message}`, err);
+  } else {
+    logger.warn(`API ${reqLine} ${statusCode} ${message}`);
   }
 
   res.status(statusCode).send(response);

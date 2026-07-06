@@ -17,7 +17,17 @@ const regionRoute = require('./region.route');
 const reliefSponsorRoute = require('./reliefSponsor.route');
 const beneficiaryRoute = require('./beneficiary.route');
 const reviewRoute = require('./review.route');
-
+const moduleRoute = require('./module.route');
+const departmentRoute = require('./department.route');
+const organisationRoute = require('./organisation.route');
+const backgroundServiceRoute = require('./backgroundService.route');
+const tagUploadRoute = require('./tagUpload.route');
+const currencyRoute = require('./currency.route');
+const adminDashboardRoute = require('./adminDashboard.route');
+const notificationRoute = require('./notification.route');
+const bankRoute = require('./bank.route');
+const grmIssueRoute = require('./grmIssue.route');
+const grmComplaintRoute = require('./grmComplaint.route');
 
 const router = express.Router();
 
@@ -85,6 +95,50 @@ const defaultRoutes = [
   {
     path: '/reviews',
     route: reviewRoute,
+  },
+  {
+    path: '/modules',
+    route: moduleRoute,
+  },
+  {
+    path: '/departments',
+    route: departmentRoute,
+  },
+  {
+    path: '/organisations',
+    route: organisationRoute,
+  },
+  {
+    path: '/background-services',
+    route: backgroundServiceRoute,
+  },
+  {
+    path: '/tag-upload',
+    route: tagUploadRoute,
+  },
+  {
+    path: '/currencies',
+    route: currencyRoute,
+  },
+  {
+    path: '/admin/dashboard',
+    route: adminDashboardRoute,
+  },
+  {
+    path: '/notifications',
+    route: notificationRoute,
+  },
+  {
+    path: '/banks',
+    route: bankRoute,
+  },
+  {
+    path: '/grm/issues',
+    route: grmIssueRoute,
+  },
+  {
+    path: '/grm/complaints',
+    route: grmComplaintRoute,
   },
 ];
 

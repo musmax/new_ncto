@@ -6,11 +6,14 @@ const ApiError = require('../utils/ApiError');
 const { User } = require('../models/user.model');
 const { Role } = require('../models/role.model');
 const { Permission } = require('../models/permission.model');
+const { Organisation } = require('../models/organisation.model');
 const logger = require('../config/logger');
-const { sendEmail } = require('./email.service');
-const { getMessageTemplateByTitle, convertTemplateToMessage } = require('./message_template.service');
+const emailService = require('./email.service');
 const config = require('../config/config');
 const { deleteUploadedFile } = require('./upload.service');
+const { checkOrganisationByName } = require('./organisation.service');
+const { sequelize } = require('../config/database');
+
 
 /**
  * Check if email is taken
@@ -70,23 +73,20 @@ const getUserById = async (id) => {
           },
         ],
       },
+      // include organisation
+      {
+        model: Organisation,
+        as: 'organisation',
+        attributes: ['id', 'name'],
+      },
     ],
   });
 };
 
 const sendUserWelcomeEmail = async (user) => {
-  // get user email and first name
-  const { email, firstName } = user.dataValues;
-  // get message template
-  const {
-    dataValues: { emailSubject, emailBody },
-  } = await getMessageTemplateByTitle('Welcome_Email');
-
-  const text = await convertTemplateToMessage(emailBody, {
-    firstName,
+  await emailService.sendTemplatedEmail(user.email, 'Welcome_Email', {
+    firstName: user.firstName,
   });
-
-  await sendEmail(email, emailSubject, text);
 };
 
 /**
@@ -103,7 +103,7 @@ const sendUserWelcomeEmail = async (user) => {
  */
 const createUser = async (userBody) => {
   // extact user role
-  const { userType, role, ...userProfile } = userBody;
+  const { role, ...userProfile } = userBody;
 
   // check if email is taken
   if (await isEmailTaken(userProfile.email)) {
@@ -130,10 +130,16 @@ const createUser = async (userBody) => {
   await user.setRoles(FoundRole);
 
   // send welcome email
-  // await sendUserWelcomeEmail(user);
+  await sendUserWelcomeEmail(user);
   // lets automatically verify their email for now
   await user.update({ isEmailVerified: true });
 
+  // lets automatically assign the user to the default organisation
+  // this is temporary till we figure out how onboarding will eventually flow on the platform
+  const defaultOrganisation = await Organisation.findOne({ where: { isDefault: true } });
+  if (defaultOrganisation) {
+    await user.setOrganisation(defaultOrganisation.id);
+  }
 
   // return user object with role
   return getUserById(user.id);
@@ -160,6 +166,12 @@ const queryUsers = async (filter, current) => {
     where: {
       firstName: {
         [Op.like]: `%${filter.firstName || ''}%`,
+      },
+      lastName: {
+        [Op.like]: `%${filter.lastName || ''}%`,
+      },
+      organizationId: {
+        [Op.eq]: filter.organisationId || null,
       },
       isDeleted: false, // only get users that are not deleted
     },
@@ -205,6 +217,12 @@ const getUserByEmail = async (email) => {
           },
         ],
       },
+      // include organisation
+      {
+        model: Organisation,
+        as: 'organisation',
+        attributes: ['id', 'name'],
+      },
     ],
   });
 };
@@ -234,6 +252,12 @@ const getUserByEmailOrUsername = async (emailOrUsername) => {
             through: { attributes: [] },
           },
         ],
+      },
+      // include organisation
+      {
+        model: Organisation,
+        as: 'organisation',
+        attributes: ['id', 'name'],
       },
     ],
   });
@@ -345,6 +369,68 @@ const updateUserPassword = async (userId, updateBody) => {
   };
 };
 
+const addOrganisation = async (organisationBody, createdBy) => {
+  const transaction = await sequelize.transaction();
+  try {
+    await checkOrganisationByName(organisationBody.name);
+
+    // lets see if the email is already taken
+    if (await isEmailTaken(organisationBody.email)) {
+      throw new ApiError(httpStatus.BAD_REQUEST, 'Email already taken');
+    }
+    // lets see if the username is already taken
+    if (await isUsernameTaken(organisationBody.email.split('@')[0])) {
+      throw new ApiError(httpStatus.BAD_REQUEST, 'Username already taken');
+    }
+
+    const organisation = await Organisation.create(
+      { ...organisationBody, createdBy: createdBy.id },
+      { transaction }
+    );
+
+    // lets now create the default user account for the organisation
+    const user = await User.create({
+      firstName: organisationBody.name,
+      lastName: organisationBody.name,
+      email: organisationBody.email,
+      password: bcrypt.hashSync('password1', 8),
+      username: organisationBody.email.split('@')[0],
+      isEmailVerified: true,
+      userType: 'client',
+      organisationOwned: true,
+      hasChangedPassword: false,
+    }, { transaction });
+
+    // lets assign the user to the organisation
+    await user.setOrganisation(organisation.id, { transaction });
+    await user.update({ isDefaultOrganisationAccount: true }, { transaction });
+
+    // lets assign the user to the role
+    const role = await Role.findOne({ where: { name: 'organisation_manager' } }, { transaction });
+    if (role) {
+      await user.setRoles([role], { transaction });
+    }
+
+    // Commit the transaction
+    await transaction.commit();
+
+    // lets notify the user that their account has been created (after transaction commits)
+    const setupUrl = `http://localhost:3000/setup-account?email=${encodeURIComponent(user.email)}`;
+
+    await emailService.sendTemplatedEmail(user.email, 'Account_Setup', {
+      email: user.email,
+      setupUrl,
+    });
+
+    // lets return the organisation
+    return organisation;
+  } catch (error) {
+    // Rollback the transaction on error
+    await transaction.rollback();
+    throw error;
+  }
+};
+
 /**
  * Encrypt user data
  * @param {Object} userData
@@ -353,7 +439,83 @@ const updateUserPassword = async (userId, updateBody) => {
 const encryptData = async (userData) => {
   const encryptedData = await jwt.sign(userData, config.jwt.secret);
   // append secret and delimiter
-  return encryptedData + config.userSecret;
+  return encryptedData + config.userSecret; 
+}; 
+
+/**
+ * Get users who has a specific permission
+ * @param {string} permissionValue - The value of the permission
+ * @param {number} [organizationId] - Optional organization ID to filter system roles
+ * @param {number} [reliefId] - Optional relief ID to filter relief roles
+ * @returns {Promise<User[]>}
+ */
+const getUsersByPermission = async (permissionValue, organizationId = null, reliefId = null) => {
+  const userIds = new Set();
+
+  // 1. Find users with system-wide roles that have the permission
+  const systemRoleUsers = await User.findAll({
+    where: {
+      ...(organizationId && { organizationId }),
+      isDeleted: false,
+    },
+    include: [
+      {
+        model: Role,
+        as: 'roles',
+        required: true,
+        through: { attributes: [] },
+        include: [
+          {
+            model: Permission,
+            required: true,
+            where: { value: permissionValue },
+            through: { attributes: [] },
+          },
+        ],
+      },
+    ],
+  });
+
+  systemRoleUsers.forEach((user) => userIds.add(user.id));
+
+  // 2. Find users with relief-specific roles (ReliefRole) that have the permission
+  if (reliefId) {
+    const { ReliefMember, ReliefRole } = require('../models');
+    const reliefRoleUsers = await User.findAll({
+      where: { isDeleted: false },
+      include: [
+        {
+          model: ReliefMember,
+          as: 'reliefMemberships',
+          where: { reliefId },
+          required: true,
+          include: [
+            {
+              model: ReliefRole,
+              as: 'reliefRole',
+              required: true,
+              include: [
+                {
+                  model: Permission,
+                  required: true,
+                  where: { value: permissionValue },
+                  through: { attributes: [] },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    reliefRoleUsers.forEach((user) => userIds.add(user.id));
+  }
+
+  if (userIds.size === 0) return [];
+
+  return User.findAll({
+    where: { id: { [Op.in]: Array.from(userIds) } },
+    attributes: { exclude: ['password'] },
+  });
 };
 
 module.exports = {
@@ -370,4 +532,6 @@ module.exports = {
   encryptData,
   updateUserPassword,
   sendUserWelcomeEmail,
+  addOrganisation,
+  getUsersByPermission,
 };

@@ -15,7 +15,30 @@ const password = (value, helpers) => {
   return value;
 };
 
+const currencyCode = async (value, helpers) => {
+  // Import dynamically to avoid circular dependencies
+  const { Currency } = require('../models');
+
+  if (!value || typeof value !== 'string' || value.length !== 3) {
+    return helpers.message('"{{#label}}" must be a valid 3-character currency code');
+  }
+
+  const currency = await Currency.findOne({
+    where: {
+      code: value.toUpperCase(),
+      isActive: true
+    }
+  });
+
+  if (!currency) {
+    return helpers.message('"{{#label}}" must be a valid and active currency code');
+  }
+
+  return value.toUpperCase();
+};
+
 module.exports = {
   objectId,
   password,
+  currencyCode,
 };

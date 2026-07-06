@@ -5,7 +5,7 @@ const { cityService } = require('../services');
 const pick = require('../utils/pick');
 
 const fetchAllcitys = catchAsync(async (req, res) => {
-  const filter = pick(req.query, ['name']);
+  const filter = pick(req.query, ['name', 'stateName']);
   const options = pick(req.query, ['paginate', 'page']);
   const citys = await cityService.fetchAllCity(filter, options);
   res.status(httpStatus.OK).send({

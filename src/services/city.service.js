@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const httpStatus = require('http-status');
 const { State } = require('../models/state.model');
 const ApiError = require('../utils/ApiError');
@@ -11,18 +12,57 @@ const { City } = require('../models/city.model');
  * @returns {Promise<*>}
  */
 const fetchAllCity = async (filter, options) => {
-  const { docs, pages, total } = await City.paginate({
-    where: buildWhereCondition({ ...filter }),
-    ...options,
-    sort: [['createdAt', 'DESC']],
+  const where = buildWhereCondition({ ...filter });
+  const include = [
+    {
+      association: 'state_cities',
+      attributes: ['id', 'name'],
+      required: false,
+    },
+  ];
+
+  if (filter.stateName) {
+    let { stateName } = filter;
+    delete where.stateName;
+
+    // Normalize to array
+    if (typeof stateName === 'string') {
+      stateName = stateName.split(',').map((s) => s.trim());
+    } else if (!Array.isArray(stateName)) {
+      stateName = [stateName];
+    }
+
+    include[0].where = { name: { [Op.in]: stateName } };
+    include[0].required = true;
+  }
+
+  const limit = options.paginate || 10;
+  const page = options.page || 1;
+  const offset = (page - 1) * limit;
+
+  const count = await City.count({
+    where,
+    include,
+    distinct: true,
+    col: 'id',
   });
+
+  const rows = await City.findAll({
+    where,
+    include,
+    limit,
+    offset,
+    order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    subQuery: false,
+  });
+
   return {
-    Cities: docs,
+    Cities: rows,
     pagination: {
-      limit: options.paginate,
-      page: options.page,
-      totalResults: total,
-      totalPages: pages,
+      limit: parseInt(limit, 10),
+      page: parseInt(page, 10),
+      totalResults: count,
+      totalPages: Math.ceil(count / limit),
     },
   };
 };

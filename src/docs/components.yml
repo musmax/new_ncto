@@ -22,17 +22,24 @@ components:
           $ref: '#/components/schemas/LanguageList'
         countryId:
           type: number
+        organizationId:
+          type: number
+        departmentId:
+          type: number
         about:
           type: string
         title:
           type: string
+        userType:
+          type: string
+          enum: [admin, user, ncto, client]
       example:
         id: 5ebac534954b54139806c112
         email: admin@example.com
         firstName: John
         lastName: Doe
         username: johndoe
-        phoneNumber: "12345678"
+        phoneNumber: '12345678'
         profileImage: http://profileimage.jpg
         language: English
         countryId: 234
@@ -59,6 +66,10 @@ components:
             type: number
         countryId:
           type: number
+        organizationId:
+          type: integer
+        departmentId:
+          type: integer
         about:
           type: string
         title:
@@ -67,10 +78,11 @@ components:
         firstName: John
         lastName: Doe
         username: johndoe
-        phoneNumber: "12345678"
+        phoneNumber: '12345678'
         profileImage: http://profileimage.jpg
         languageIds: [1, 2]
         countryId: 234
+        departmentId: 1
         about: I am a software developer
         title: Software Developer
 
@@ -110,7 +122,6 @@ components:
         url: http://image.jpg
         type: product
 
-
     Relief:
       type: object
       properties:
@@ -122,7 +133,7 @@ components:
           type: string
         status:
           type: string
-          enum: [pending, under-review, approved]
+          enum: [draft, pending-approval, pending, under-review, approved]
         amount:
           type: number
         paymentMethod:
@@ -146,8 +157,6 @@ components:
         endDate:
           type: string
           format: date
-        reviewerId:
-          type: integer
         sponsors:
           type: array
           items:
@@ -155,9 +164,26 @@ components:
             properties:
               sponsorId:
                 type: integer
+                description: ID of the sponsor
+              title:
+                type: string
+                description: Sponsor name/title (will create sponsor if doesn't exist)
               contributionAmount:
                 type: number
                 minimum: 0
+                default: 0
+              currency:
+                type: string
+                enum: [NGN, USD, EUR]
+                default: NGN
+        totalBeneficiaries:
+          type: integer
+          minimum: 1
+          description: Intended total number of beneficiaries for this relief
+        numberOfPaymentCycles:
+          type: integer
+          minimum: 1
+          description: Number of times the payment should occur if recurrent
         beneficaryLocationMetrics:
           type: object
           properties:
@@ -188,11 +214,90 @@ components:
                 type: integer
               quota:
                 type: integer
+        moduleIds:
+          type: array
+          items:
+            type: integer
+          description: Array of module IDs to attach to this relief
+        accessDepartmentIds:
+          type: array
+          items:
+            type: integer
+          description: Array of department IDs that have access to this relief
+        beneficaryIds:
+          type: array
+          items:
+            type: integer
+        disbursement_conditions:
+          type: array
+          items:
+            type: object
+            properties:
+              condition:
+                type: string
+                description: Condition field (e.g. age, sex, incomeLevel, householdSize)
+              operator:
+                type: string
+                enum: ["=", "!=", "<", ">", "<=", ">=", "in", "not_in"]
+                description: Operator for the comparison
+              value:
+                oneOf:
+                  - type: number
+                  - type: string
+                  - type: array
+                    items:
+                      oneOf:
+                        - type: number
+                        - type: string
+                description: Value for the condition
+            required:
+              - condition
+              - operator
+              - value
+          description: Conditions to filter beneficiaries (age, sex, incomeLevel, maritalStatus, religion, householdSize)
+        state_criterium:
+          type: array
+          items:
+            type: object
+            properties:
+              stateId:
+                type: integer
+                description: ID of the state for which this criteria applies
+              criteriums:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    condition:
+                      type: string
+                      enum: ["age", "sex", "incomeLevel", "maritalStatus", "religion", "householdSize"]
+                      description: Condition field (e.g. age, sex, incomeLevel)
+                    operator:
+                      type: string
+                      enum: ["=", "!=", "<", ">", "<=", ">=", "in", "not_in"]
+                      description: Operator for the comparison
+                    value:
+                      oneOf:
+                        - type: number
+                        - type: string
+                        - type: array
+                          items:
+                            oneOf:
+                              - type: number
+                              - type: string
+                      description: Value for the condition
+                  required:
+                    - condition
+                    - operator
+                    - value
+                minItems: 1
+            required:
+              - stateId
+              - criteriums
+          description: State-specific criteria that override global disbursement_conditions for specific states. Each state can have multiple criteria that must all pass (AND logic).
       example:
-        id: 1
-        title: Food relief for Lagos residents
+        title: Food relief for Lagos residents by DANGOTE GROUP
         description: Monthly food support for low-income residents in Lagos.
-        status: pending
         amount: 1000000
         paymentMethod: cash
         paymentMechanism: bank-transfer
@@ -200,35 +305,62 @@ components:
         amountPerBenefactor: 10000
         paymentCycle: monthly
         paymentType: recurrent
+        numberOfPaymentCycles: 3
         startDate: 2025-01-01
         endDate: 2025-03-31
-        reviewerId: 2
+        totalBeneficiaries: 5000
         beneficaryIds: [1, 2, 3]
         sponsors:
-          - sponsorId: 1
+          - sponsorId: 3
             contributionAmount: 100000000
-          - sponsorId: 2
+            currency: NGN
+          - title: New Sponsor Organization
             contributionAmount: 50000000
+            currency: USD
         beneficaryLocationMetrics:
-          regions: ["South West"]
+          regions: ['South West']
           stateIndicator: origin
           states:
             - state: Lagos
-              cities: ["Agege", "Surulere"]
+              cities: ['Agege', 'Surulere']
         reliefQuotas:
           - stateId: 25
             quota: 1000
+        moduleIds: [1, 2, 3]
+        accessDepartmentIds: [9, 10]
         disbursement_conditions:
-          - condition: "age"
+          - condition: 'age'
+            operator: '>='
             value: 18
-          - condition: 'gender'
+          - condition: 'sex'
+            operator: '='
             value: 'male'
           - condition: 'incomeLevel'
+            operator: '='
             value: 'medium'
           - condition: 'maritalStatus'
+            operator: '='
             value: 'married'
           - condition: 'religion'
+            operator: '='
             value: 'christianity'
+        state_criterium:
+          - stateId: 25
+            criteriums:
+              - condition: 'age'
+                operator: '>='
+                value: 25
+              - condition: 'sex'
+                operator: '='
+                value: 'female'
+          - stateId: 30
+            criteriums:
+              - condition: 'incomeLevel'
+                operator: '='
+                value: 'low'
+              - condition: 'maritalStatus'
+                operator: '='
+                value: 'single'
 
     ReliefUpdateBody:
       type: object
@@ -239,7 +371,7 @@ components:
           type: string
         status:
           type: string
-          enum: [pending, under-review, approved]
+          enum: [draft, pending-approval, pending, under-review, approved]
         amount:
           type: number
         paymentMethod:
@@ -263,8 +395,10 @@ components:
         endDate:
           type: string
           format: date
-        reviewerId:
-          type: integer
+        payment_rate:
+          type: number
+          minimum: 0
+          description: Payment rate for the relief
         stateIndicator:
           type: string
           enum: [origin, residence]
@@ -275,9 +409,22 @@ components:
             properties:
               sponsorId:
                 type: integer
+                description: ID of the sponsor
+              title:
+                type: string
+                description: Sponsor name/title (will create sponsor if doesn't exist)
               contributionAmount:
                 type: number
                 minimum: 0
+                default: 0
+              currency:
+                type: string
+                enum: [NGN, USD, EUR]
+                default: NGN
+        totalBeneficiaries:
+          type: integer
+          minimum: 1
+          description: Intended total number of beneficiaries for this relief
         regionIds:
           type: array
           items:
@@ -295,6 +442,16 @@ components:
                 type: integer
               quota:
                 type: integer
+        moduleIds:
+          type: array
+          items:
+            type: integer
+          description: Array of module IDs to attach to this relief
+        accessDepartmentIds:
+          type: array
+          items:
+            type: integer
+          description: Array of department IDs that have access to this relief
         beneficaryLocationMetrics:
           type: object
           properties:
@@ -320,15 +477,222 @@ components:
           type: array
           items:
             type: integer
+        disbursement_conditions:
+          type: array
+          items:
+            type: object
+            properties:
+              condition:
+                type: string
+                description: Condition field (e.g. age, sex, incomeLevel, householdSize)
+              operator:
+                type: string
+                enum: ["=", "!=", "<", ">", "<=", ">=", "in", "not_in"]
+                description: Operator for the comparison
+              value:
+                oneOf:
+                  - type: number
+                  - type: string
+                  - type: array
+                    items:
+                      oneOf:
+                        - type: number
+                        - type: string
+                description: Value for the condition
+            required:
+              - condition
+              - operator
+              - value
+          description: Conditions to filter beneficiaries (age, sex, incomeLevel, maritalStatus, religion, householdSize)
+        state_criterium:
+          type: array
+          items:
+            type: object
+            properties:
+              stateId:
+                type: integer
+                description: ID of the state for which this criteria applies
+              criteriums:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    condition:
+                      type: string
+                      enum: ["age", "sex", "incomeLevel", "maritalStatus", "religion", "householdSize"]
+                      description: Condition field (e.g. age, sex, incomeLevel)
+                    operator:
+                      type: string
+                      enum: ["=", "!=", "<", ">", "<=", ">=", "in", "not_in"]
+                      description: Operator for the comparison
+                    value:
+                      oneOf:
+                        - type: number
+                        - type: string
+                        - type: array
+                          items:
+                            oneOf:
+                              - type: number
+                              - type: string
+                      description: Value for the condition
+                  required:
+                    - condition
+                    - operator
+                    - value
+                minItems: 1
+            required:
+              - stateId
+              - criteriums
+          description: State-specific criteria that override global disbursement_conditions for specific states. Each state can have multiple criteria that must all pass (AND logic).
+        numberOfPaymentCycles:
+          type: integer
+          minimum: 1
+          description: Number of times the payment should occur if recurrent
       example:
         title: Updated Food relief for Lagos residents
+        description: Updated description for the relief
         status: approved
         amount: 1500000
+        paymentMethod: cash
+        paymentMechanism: bank-transfer
+        currency: NGN
+        amountPerBenefactor: 15000
+        paymentCycle: monthly
+        paymentType: recurrent
+        startDate: 2025-02-01
+        endDate: 2025-04-30
+        totalBeneficiaries: 7500
+        payment_rate: 0.05
         sponsors:
-          - sponsorId: 1
+          - title: 'World Food Program'
             contributionAmount: 150000000
-          - sponsorId: 3
+            currency: NGN
+          - title: 'Updated Sponsor'
             contributionAmount: 75000000
+            currency: EUR
+        regionIds: [1, 2]
+        countryIds: [1]
+        reliefQuotas:
+          - stateId: 25
+            quota: 1500
+        moduleIds: [1, 2, 3, 4]
+        accessDepartmentIds: [1, 2, 3]
+        beneficaryIds: [1, 2, 3, 4, 5]
+        disbursement_conditions:
+          - condition: "age"
+            operator: ">="
+            value: 21
+        state_criterium:
+          - stateId: 25
+            criteriums:
+              - condition: 'age'
+                operator: '>='
+                value: 30
+              - condition: 'sex'
+                operator: '='
+                value: 'male'
+          - stateId: 30
+            criteriums:
+              - condition: 'incomeLevel'
+                operator: '='
+                value: 'medium'
+        numberOfPaymentCycles: 6
+        beneficaryLocationMetrics:
+          regions: ['South West', 'North Central']
+          stateIndicator: residence
+          states:
+            - state: Lagos
+              cities: ['Agege', 'Surulere', 'Ikeja']
+            - state: Abuja
+              cities: ['Garki', 'Wuse']
+
+    ExpandReliefBody:
+      type: object
+      properties:
+        payment_rate_expansion:
+          type: object
+          properties:
+            newAmount:
+              type: number
+              description: New total amount for the relief expansion
+            newAmountPerBenefactor:
+              type: number
+              description: New amount per benefactor for the expansion
+            effectiveDate:
+              type: string
+              format: date
+              description: Date when the expansion becomes effective
+            conditions:
+              type: array
+              items:
+                type: object
+                properties:
+                  paymentArrearsToBeneficiary:
+                    type: boolean
+                    description: Whether payment arrears apply to beneficiaries
+                  automaticallyAppliesToNewBeneficiaries:
+                    type: boolean
+                    description: Whether expansion automatically applies to new beneficiaries
+        expand_beneficiary_number:
+          type: object
+          properties:
+            totalBeneficiaries:
+              type: number
+              description: Total number of beneficiaries for the expansion
+            expand_beneficiary_location_metrics:
+              type: object
+              required:
+                - states
+              properties:
+                states:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - state
+                      - cities
+                    properties:
+                      state:
+                        type: string
+                        description: Name of the state
+                      cities:
+                        type: array
+                        items:
+                          type: string
+                        description: Array of city names within the state
+            allocation_metrics:
+              type: array
+              items:
+                type: object
+                properties:
+                  state:
+                    type: string
+                    description: Name of the state for beneficiary allocation
+                  numberOfBeneficiaries:
+                    type: number
+                    description: Number of beneficiaries allocated to this state
+      example:
+        payment_rate_expansion:
+          newAmount: 2000000
+          newAmountPerBenefactor: 20000
+          effectiveDate: "2025-03-01"
+          paymentMethod: cash
+          conditions:
+            - paymentArrearsToBeneficiary: true
+              automaticallyAppliesToNewBeneficiaries: true
+        expand_beneficiary_number:
+          totalBeneficiaries: 10000
+          expand_beneficiary_location_metrics:
+            states:
+              - state: "Lagos"
+                cities: ["Agege", "Surulere", "Ikeja", "Victoria Island"]
+              - state: "Abuja"
+                cities: ["Garki", "Wuse", "Maitama"]
+          allocation_metrics:
+            - state: "Lagos"
+              numberOfBeneficiaries: 6000
+            - state: "Abuja"
+              numberOfBeneficiaries: 4000
 
     MessageTemplate:
       type: object
@@ -372,9 +736,39 @@ components:
         description: All admin
         permissions: [1, 2, 3]
 
+    ReliefRole:
+      type: object
+      properties:
+        id:
+          type: integer
+        reliefId:
+          type: integer
+          description: Null for Global Default Roles, Integer for Custom Roles
+        name:
+          type: string
+          required: true
+        description:
+          type: string
+        isSystem:
+          type: boolean
+          default: false
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+      example:
+        id: 1
+        reliefId: null
+        name: relief_manager
+        description: Global Relief Manager
+        isSystem: true
+        permissions: []
+
     Permission:
       type: object
       properties:
+        id:
+          type: integer
         name:
           type: string
           required: true
@@ -387,11 +781,16 @@ components:
         description:
           type: string
           required: true
+        isRelief:
+          type: boolean
+          default: false
       example:
+        id: 1
         name: Manage Users
         value: users.manage
         groupName: Users Permission
         description: Permission to create, delete and modify users
+        isRelief: false
 
     TestInvitation:
       type: object
@@ -429,7 +828,7 @@ components:
       type: array
       items:
         $ref: '#/components/schemas/Country'
-    
+
     Language:
       type: object
       properties:
@@ -533,6 +932,268 @@ components:
       items:
         $ref: '#/components/schemas/ReliefSponsor'
 
+    Module:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        url:
+          type: string
+      example:
+        id: 1
+        name: Payment Module
+        description: Module for handling payment processing
+        url: https://example.com/payment-module
+
+    SuspendRelief:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        url:
+          type: string
+      example:
+        reliefId: 1
+        reason: The relief has been suspended due to violation of the terms and conditions
+
+    ModuleList:
+      type: object
+      properties:
+        modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Module'
+        pagination:
+          type: object
+          properties:
+            limit:
+              type: integer
+            page:
+              type: integer
+            totalResults:
+              type: integer
+            totalPages:
+              type: integer
+
+    Department:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        url:
+          type: string
+      example:
+        id: 1
+        name: Finance Department
+        description: Department responsible for financial operations
+        url: https://example.com/finance-dept
+
+    DepartmentList:
+      type: object
+      properties:
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Department'
+        pagination:
+          type: object
+          properties:
+            limit:
+              type: integer
+            page:
+              type: integer
+            totalResults:
+              type: integer
+            totalPages:
+              type: integer
+
+    Organisation:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        logo:
+          type: string
+        website:
+          type: string
+        industry:
+          type: string
+        size:
+          type: string
+          enum: [small, medium, large, enterprise]
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      example:
+        id: 1
+        name: 'Tech Solutions Ltd'
+        description: 'A leading technology solutions company'
+        logo: 'https://example.com/logo.png'
+        website: 'https://techsolutions.com'
+        industry: 'Technology'
+        size: 'medium'
+        address: '123 Tech Street, Lagos, Nigeria'
+        phone: '+2348000000000'
+        email: 'info@techsolutions.com'
+        isActive: true
+        createdAt: '2026-01-08T10:30:00.000Z'
+        updatedAt: '2026-01-08T10:30:00.000Z'
+
+    OrganisationWithDetails:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        logo:
+          type: string
+        website:
+          type: string
+        industry:
+          type: string
+        size:
+          type: string
+          enum: [small, medium, large, enterprise]
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        isActive:
+          type: boolean
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Department'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      example:
+        id: 1
+        name: 'Tech Solutions Ltd'
+        description: 'A leading technology solutions company'
+        website: 'https://techsolutions.com'
+        industry: 'Technology'
+        size: 'medium'
+        address: '123 Tech Street, Lagos, Nigeria'
+        phone: '+2348000000000'
+        email: 'info@techsolutions.com'
+        isActive: true
+        departments:
+          - id: 1
+            name: 'Engineering'
+            description: 'Software development team'
+            url: 'https://techsolutions.com/engineering'
+          - id: 2
+            name: 'Sales'
+            description: 'Sales and marketing team'
+            url: 'https://techsolutions.com/sales'
+        users:
+          - id: 1
+            firstName: 'John'
+            lastName: 'Doe'
+            email: 'john.doe@techsolutions.com'
+            departmentId: 1
+          - id: 2
+            firstName: 'Jane'
+            lastName: 'Smith'
+            email: 'jane.smith@techsolutions.com'
+            departmentId: 2
+        createdAt: '2026-01-08T10:30:00.000Z'
+        updatedAt: '2026-01-08T10:30:00.000Z'
+
+    OrganisationUpdateBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        logo:
+          type: string
+        website:
+          type: string
+        industry:
+          type: string
+        size:
+          type: string
+          enum: [small, medium, large, enterprise]
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        isActive:
+          type: boolean
+      example:
+        name: 'Updated Tech Solutions Ltd'
+        description: 'Updated company description'
+        website: 'https://updated-techsolutions.com'
+        industry: 'Software Development'
+        size: 'large'
+        address: '456 New Tech Avenue, Lagos, Nigeria'
+        phone: '+2348000000001'
+        email: 'updated@techsolutions.com'
+        isActive: true
+
+    OrganisationList:
+      type: object
+      properties:
+        organisations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Organisation'
+        pagination:
+          type: object
+          properties:
+            limit:
+              type: integer
+            page:
+              type: integer
+            totalResults:
+              type: integer
+            totalPages:
+              type: integer
+
     Beneficiary:
       type: object
       properties:
@@ -578,32 +1239,34 @@ components:
           type: string
         cityOfResidence:
           type: string
+        hasBeenVerified:
+          type: boolean
       example:
         id: 1
         surname: Doe
         firstName: John
         otherName: Michael
         fullName: John Michael Doe
-        address: "123 Example Street, Lagos"
+        address: '123 Example Street, Lagos'
         dob: 1990-01-01
         sex: male
         relationship: self
-        nidhh: "NIDHH123456"
-        nin: "12345678901"
-        bvn: "10987654321"
-        telephoneNo: "08012345678"
-        bankName: "Example Bank"
-        accountName: "John Doe"
-        accountNo: "0123456789"
-        stateOfOrigin: "Lagos"
-        cityOfOrigin: "Agege"
-        stateOfResidence: "Ogun"
-        cityOfResidence: "Abeokuta"
-        maritalStatus: "married"
+        nidhh: 'NIDHH123456'
+        nin: '12345678901'
+        bvn: '10987654321'
+        telephoneNo: '08012345678'
+        bankName: 'Example Bank'
+        accountName: 'John Doe'
+        accountNo: '0123456789'
+        stateOfOrigin: 'Lagos'
+        cityOfOrigin: 'Agege'
+        stateOfResidence: 'Ogun'
+        cityOfResidence: 'Abeokuta'
+        maritalStatus: 'married'
         householdSize: 4
-        occupation: "Software Engineer"
-        incomeLevel: "medium"
-        religion: "Christianity"
+        occupation: 'Software Engineer'
+        incomeLevel: 'medium'
+        religion: 'Christianity'
 
     BeneficiaryList:
       type: array
@@ -619,6 +1282,465 @@ components:
       type: array
       items:
         $ref: '#/components/schemas/Relief'
+
+    ReliefTracking:
+      type: object
+      properties:
+        id:
+          type: integer
+        reliefId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, under-review, approved]
+        amount:
+          type: number
+        paymentMethod:
+          type: string
+          enum: [cash, kind]
+        currency:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        isComplete:
+          type: boolean
+        needsAttention:
+          type: boolean
+        urgency:
+          type: string
+          enum: [low, medium, high, critical]
+        assignedUserId:
+          type: integer
+        progress:
+          type: number
+          minimum: 0
+          maximum: 100
+        lastUpdated:
+          type: string
+          format: date-time
+        nextAction:
+          type: string
+        notes:
+          type: string
+      example:
+        id: 1
+        reliefId: 5
+        title: Food relief for Lagos residents
+        description: Monthly food support for low-income residents in Lagos.
+        status: under-review
+        amount: 1000000
+        paymentMethod: cash
+        currency: NGN
+        startDate: 2025-01-01
+        endDate: 2025-03-31
+        isComplete: false
+        needsAttention: true
+        urgency: high
+        assignedUserId: 3
+        progress: 65
+        lastUpdated: 2025-01-08T10:30:00Z
+        nextAction: Review beneficiary documentation
+        notes: Waiting for additional sponsor verification
+
+    GrmIssueAttachment:
+      type: object
+      required:
+        - title
+        - url
+      properties:
+        title:
+          type: string
+          example: Supporting screenshot
+        url:
+          type: string
+          format: uri
+          example: http://res.cloudinary.com/dgyovcg73/image/upload/v1782832190/link-1782832188285-610005287_mbtsih.jpg
+
+    GrmIssueUserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        firstName:
+          type: string
+          example: Ada
+        lastName:
+          type: string
+          example: Okafor
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        username:
+          type: string
+          example: adaokafor
+
+    GrmComplainant:
+      type: object
+      properties:
+        id:
+          type: integer
+        issue_tracker_id:
+          type: string
+          example: GRM-26-A1B2C3
+        complainant_name:
+          type: string
+          example: Musa Ibrahim
+        complainant_email:
+          type: string
+          format: email
+          nullable: true
+        nidhh:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    GrmIssue:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        complainantId:
+          type: integer
+          example: 5
+        title:
+          type: string
+          example: Payment delay in Kaduna
+        description:
+          type: string
+          nullable: true
+          example: Beneficiaries report missing second tranche payments.
+        attachments:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/GrmIssueAttachment'
+        status:
+          type: string
+          enum: [open, closed, in-progress, deleted]
+          example: open
+        resolution_note:
+          type: string
+          nullable: true
+          example: Payment re-queued for next batch.
+        complainant:
+          $ref: '#/components/schemas/GrmComplainant'
+        relatedIssues:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              title:
+                type: string
+              status:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+        createdBy:
+          type: integer
+          example: 12
+        lastUpdatedBy:
+          type: integer
+          example: 12
+        creator:
+          $ref: '#/components/schemas/GrmIssueUserSummary'
+        lastUpdater:
+          $ref: '#/components/schemas/GrmIssueUserSummary'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      example:
+        id: 1
+        complainantId: 5
+        title: Payment delay in Kaduna
+        description: Beneficiaries report missing second tranche payments.
+        attachments:
+          - title: Supporting screenshot
+            url: http://res.cloudinary.com/dgyovcg73/image/upload/v1782832190/link-1782832188285-610005287_mbtsih.jpg
+        status: open
+        resolution_note: null
+        complainant:
+          id: 5
+          issue_tracker_id: GRM-26-A1B2C3
+          complainant_name: Musa Ibrahim
+          complainant_email: musa@example.com
+          nidhh: "538835456"
+        relatedIssues: []
+        createdBy: 12
+        lastUpdatedBy: 12
+        creator:
+          id: 12
+          firstName: Ada
+          lastName: Okafor
+          email: ada@example.com
+          username: adaokafor
+        lastUpdater:
+          id: 12
+          firstName: Ada
+          lastName: Okafor
+          email: ada@example.com
+          username: adaokafor
+        createdAt: '2026-06-16T10:00:00.000Z'
+        updatedAt: '2026-06-16T10:00:00.000Z'
+
+    GrmIssueRegisterBody:
+      type: object
+      required:
+        - complainant_name
+        - title
+      properties:
+        complainant_name:
+          type: string
+          example: Musa Ibrahim
+        complainant_email:
+          type: string
+          format: email
+          nullable: true
+          example: musa@example.com
+        nidhh:
+          type: string
+          nullable: true
+          example: "538835456"
+        title:
+          type: string
+          example: Missing second tranche payment
+        description:
+          type: string
+          nullable: true
+          example: Paid tranche 1 but tranche 2 not received.
+        attachments:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/GrmIssueAttachment'
+      example:
+        complainant_name: Musa Ibrahim
+        complainant_email: musa@example.com
+        nidhh: "538835456"
+        title: Missing second tranche payment
+        description: Paid tranche 1 but tranche 2 not received.
+        attachments:
+          - title: Supporting screenshot
+            url: http://res.cloudinary.com/dgyovcg73/image/upload/v1782832190/link-1782832188285-610005287_mbtsih.jpg
+
+    GrmComplaintCreateBody:
+      type: object
+      required:
+        - title
+      properties:
+        issue_tracker_id:
+          type: string
+          description: Same as tracker_id — complainant tracker from registration
+          example: GRM-26-A1B2C3
+        tracker_id:
+          type: string
+          description: Alias for issue_tracker_id
+          example: GRM-26-A1B2C3
+        title:
+          type: string
+          maxLength: 255
+          example: Follow-up — still no payment
+        description:
+          type: string
+          nullable: true
+          example: Musa returned to office; tranche 2 still missing.
+        attachments:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/GrmIssueAttachment'
+      example:
+        issue_tracker_id: GRM-26-A1B2C3
+        title: Missing second tranche payment
+        description: Paid tranche 1 but tranche 2 not received.
+        attachments:
+          - title: Supporting screenshot
+            url: http://res.cloudinary.com/dgyovcg73/image/upload/v1782832190/link-1782832188285-610005287_mbtsih.jpg
+
+    GrmIssueProfileUpdateBody:
+      type: object
+      minProperties: 1
+      properties:
+        complainant_name:
+          type: string
+        complainant_email:
+          type: string
+          format: email
+          nullable: true
+        nidhh:
+          type: string
+          nullable: true
+
+    GrmIssueByTrackerResponse:
+      type: object
+      properties:
+        issue_tracker_id:
+          type: string
+          example: GRM-26-DC88A3
+        issue:
+          $ref: '#/components/schemas/GrmComplainant'
+        complaints:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrmIssue'
+        complaintCount:
+          type: integer
+          example: 1
+
+    GrmComplaintListData:
+      type: object
+      properties:
+        complaints:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrmIssue'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    GrmComplaintCreateData:
+      type: object
+      properties:
+        complainant:
+          $ref: '#/components/schemas/GrmComplainant'
+        issue:
+          $ref: '#/components/schemas/GrmIssue'
+
+    GrmStatusesData:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            type: string
+            enum: [open, closed, in-progress, deleted]
+          example: [open, closed, in-progress, deleted]
+
+    GrmStatusCountsData:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 24
+        counts:
+          type: object
+          properties:
+            open:
+              type: integer
+            closed:
+              type: integer
+            in-progress:
+              type: integer
+            deleted:
+              type: integer
+          example:
+            open: 10
+            closed: 8
+            in-progress: 4
+            deleted: 2
+        byStatus:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+              count:
+                type: integer
+
+    GrmIssueCreateResponse:
+      type: object
+      properties:
+        complainant:
+          $ref: '#/components/schemas/GrmComplainant'
+        issue:
+          $ref: '#/components/schemas/GrmIssue'
+        issue_tracker_id:
+          type: string
+          example: GRM-26-A1B2C3
+
+    GrmComplaintUpdateBody:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          example: Payment delay in Kaduna — resolved
+        description:
+          type: string
+          nullable: true
+          example: Issue investigated and payments re-queued.
+        attachments:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/GrmIssueAttachment'
+        status:
+          type: string
+          enum: [open, closed, in-progress, deleted]
+          example: in-progress
+        resolution_note:
+          type: string
+          nullable: true
+          example: Closed after payment was re-queued.
+      example:
+        status: closed
+        resolution_note: Payment confirmed in March batch.
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          description: Current page number
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Number of items per page
+        totalResults:
+          type: integer
+          minimum: 0
+          description: Total number of results
+        totalPages:
+          type: integer
+          minimum: 0
+          description: Total number of pages
+        hasNextPage:
+          type: boolean
+          description: Whether there is a next page
+        hasPrevPage:
+          type: boolean
+          description: Whether there is a previous page
+      example:
+        page: 1
+        limit: 25
+        totalResults: 150
+        totalPages: 6
+        hasNextPage: true
+        hasPrevPage: false
 
     Review:
       type: object
@@ -641,6 +1763,48 @@ components:
         userId: 5
         reliefId: 1
 
+    ReviewCreateBody:
+      type: object
+      properties:
+        verdict:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+        reliefId:
+          type: integer
+      example:
+        verdict: approved
+        reason: All validation checks passed
+        reliefId: 1
+
+    Currency:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          length: 3
+          description: Three-letter currency code (uppercase)
+        name:
+          type: string
+        symbol:
+          type: string
+        isActive:
+          type: boolean
+      example:
+        id: 1
+        code: NGN
+        name: Nigerian Naira
+        symbol: ₦
+        isActive: true
+
+    CurrencyList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Currency'
+
     ReviewList:
       type: array
       items:
@@ -660,6 +1824,34 @@ components:
         code:
           type: number
         message:
+          type: string
+
+    ReliefMember:
+      type: object
+      properties:
+        id:
+          type: integer
+        reliefId:
+          type: integer
+        userId:
+          type: integer
+        roleId:
+          type: integer
+        user:
+          $ref: '#/components/schemas/User'
+        role:
+          $ref: '#/components/schemas/Role'
+
+    ReliefSetting:
+      type: object
+      properties:
+        id:
+          type: integer
+        reliefId:
+          type: integer
+        key:
+          type: string
+        value:
           type: string
 
   responses:
@@ -712,7 +1904,7 @@ components:
             code: 401
             isVerified: false
             email: newuser@example.com
-            message: "Please verify your email to login. We have sent you a verification email."
+            message: 'Please verify your email to login. We have sent you a verification email.'
 
   securitySchemes:
     bearerAuth:

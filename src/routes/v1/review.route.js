@@ -10,15 +10,16 @@ router
   .route('/')
   .get(validate(reviewValidation.fetchAllReviews), reviewController.fetchAllReviews)
   .post(
-    auth(),
+    auth('reliefs.manage'),
     validate(reviewValidation.createReview),
     reviewController.createReview
   );
-  // .post(
-  //   auth('relief.manage'),
-  //   validate(reviewValidation.createReview),
-  //   reviewController.createReview
-  // );
+// .post(
+
+//   auth('relief.manage'),
+//   validate(reviewValidation.createReview),
+//   reviewController.createReview
+// );
 
 router
   .route('/:reviewId')
@@ -116,7 +117,7 @@ module.exports = router;
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/Review'
+ *             $ref: '#/components/schemas/ReviewCreateBody'
  *     responses:
  *       "200":
  *         description: OK

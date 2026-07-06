@@ -10,9 +10,20 @@ const createUser = catchAsync(async (req, res) => {
   res.status(httpStatus.CREATED).send(user);
 });
 
+const addOrganisation = catchAsync(async (req, res) => {
+  const organisation = await userService.addOrganisation(req.body, req.user);
+  res.status(httpStatus.CREATED).send(organisation);
+});
+
 const getUsers = catchAsync(async (req, res) => {
-  const filter = pick(req.query, ['firstName']);
+  const filter = pick(req.query, ['firstName', 'organisationId', 'lastName']);
   const options = pick(req.query, ['limit', 'page']);
+
+  // If user is not admin, force organisationId to their own
+  if (req.user.userType !== 'admin') {
+    filter.organisationId = req.user.organizationId;
+  }
+
   const result = await userService.queryUsers(filter, options);
   res.send(result);
 });
@@ -77,6 +88,10 @@ const updateUserPassword = catchAsync(async (req, res) => {
 const getMe = catchAsync(async (req, res) => {
   const user = await userService.getUserById(req.user.dataValues.id);
 
+  if (!user) {
+    throw new ApiError(httpStatus.NOT_FOUND, 'User not found');
+  }
+
   delete user.dataValues.password;
   // transform permissions
   const userPermissions = await authService.extractPermissions(user);
@@ -93,4 +108,5 @@ module.exports = {
   validateUsername,
   updateUserPassword,
   getMe,
+  addOrganisation
 };

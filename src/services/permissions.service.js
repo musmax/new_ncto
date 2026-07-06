@@ -17,7 +17,20 @@ const getPermissionsById = async (id) => {
   return Permission.findByPk(id);
 };
 
+/**
+ * Get all relief permissions
+ * @returns {Promise<Permissions[]>}
+ */
+const getReliefPermissions = async () => {
+  return Permission.findAll({
+    where: {
+      isRelief: true,
+    },
+  });
+};
+
 module.exports = {
   getAllPermissions,
   getPermissionsById,
+  getReliefPermissions,
 };

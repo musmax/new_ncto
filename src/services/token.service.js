@@ -130,13 +130,13 @@ const generateLoginToken = () => {
  */
 const generateLoginTokenForUser = async (userId) => {
   // Delete any existing login tokens for this user
-  await Token.destroy({ where: { userId, type: tokenTypes.LOGIN_TOKEN } });
+  await Token.destroy({ where: { userId, type: tokenTypes.LOGIN_TOKEN } }); 
   
   // Generate 6-digit token
   const loginToken = generateLoginToken();
   
-  // Set expiration to 10 minutes
-  const expires = moment().add(10, 'minutes');
+  // Expires in 1 hour
+  const expires = moment().add(1, 'hour');
   
   // Save token
   await saveToken(loginToken, userId, expires, tokenTypes.LOGIN_TOKEN);

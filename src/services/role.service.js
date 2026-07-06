@@ -1,14 +1,27 @@
 const httpStatus = require('http-status');
 const ApiError = require('../utils/ApiError');
+const { Op } = require('sequelize');
 const { Role } = require('../models/role.model');
 const { Permission } = require('../models/permission.model');
 
 /**
  * Get all roles
+ * @param {Object} filter - Filter options
  * @returns {Promise<Roles[]>}
  */
-const getAllRoles = async () => {
+const getAllRoles = async (filter = {}) => {
+  const { organizationId, ...otherFilters } = filter;
+  const where = { ...otherFilters };
+
+  if (organizationId !== undefined) {
+    where[Op.or] = [
+      { organizationId: null },
+      { organizationId },
+    ];
+  }
+
   return Role.findAll({
+    where,
     include: [
       {
         model: Permission,
@@ -57,17 +70,26 @@ const getRolesById = async (id) => {
 };
 
 /**
- * Is dubplicate roles
+ * Is duplicate roles
  * @param {String} name
+ * @param {number} [organizationId]
  * @returns {Promise<Boolean>}
  */
-const isDuplicateRoles = async (name) => {
-  const roles = await Role.findOne({
-    where: {
-      name,
-    },
-  });
-  return !!roles;
+const isDuplicateRoles = async (name, organizationId = null, excludeId = null) => {
+  const where = {
+    name,
+    [Op.or]: [
+      { organizationId: null },
+      ...(organizationId ? [{ organizationId }] : []),
+    ],
+  };
+
+  if (excludeId) {
+    where.id = { [Op.ne]: excludeId };
+  }
+
+  const role = await Role.findOne({ where });
+  return !!role;
 };
 
 /**
@@ -78,8 +100,14 @@ const isDuplicateRoles = async (name) => {
 const createRole = async (rolesBody) => {
   const { permissions, ...roleDetails } = rolesBody;
   // check if role name already exists
-  if (await isDuplicateRoles(roleDetails.name)) {
+  if (await isDuplicateRoles(roleDetails.name, roleDetails.organizationId)) {
     throw new ApiError(httpStatus.BAD_REQUEST, 'Roles name already taken');
+  }
+
+  // If organizationId is provided, force type to custom
+  if (roleDetails.organizationId) {
+    roleDetails.type = 'custom';
+    roleDetails.isSystem = false;
   }
 
   // check if permissions exist
@@ -122,7 +150,7 @@ const updateRolesById = async (rolesId, updateBody) => {
   }
 
   // check if roles name is taken
-  if (updateBody.name && (await isDuplicateRoles(updateBody.name))) {
+  if (updateBody.name && (await isDuplicateRoles(updateBody.name, rolesExist.organizationId, rolesId))) {
     throw new ApiError(httpStatus.BAD_REQUEST, 'Role name already taken');
   }
 

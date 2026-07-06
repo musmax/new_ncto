@@ -18,6 +18,8 @@ router.post(
   authController.sendVerificationEmail
 );
 router.post('/verify-email', validate(authValidation.verifyEmail), authController.verifyEmail);
+router.post('/org/change-password', validate(authValidation.changeOrgPassword), authController.changeOrgPassword);
+router.post('/org/login', validate(authValidation.loginOrg), authController.loginOrg);
 
 module.exports = router;
 
@@ -93,7 +95,7 @@ module.exports = router;
  * /auth/request-login-token:
  *   post:
  *     summary: Request login token (Step 1)
- *     description: Validate credentials and receive a 6-digit token via email
+ *     description: Validate credentials and receive a 6-digit token in the response (temporary - email service is down)
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -128,10 +130,14 @@ module.exports = router;
  *                   example: true
  *                 message:
  *                   type: string
- *                   example: Login token sent to your email
+ *                   example: Login token generated successfully
  *                 email:
  *                   type: string
  *                   example: admin@example.com
+ *                 token:
+ *                   type: string
+ *                   example: "123456"
+ *                   description: 6-digit login token (temporary - will be sent via email when service is available)
  *       "401":
  *         description: Invalid email/username or password
  *         content:
@@ -370,4 +376,114 @@ module.exports = router;
  *             example:
  *               code: 401
  *               message: verify email failed
+ */
+
+/**
+ * @swagger
+ * /auth/org/change-password:
+ *   post:
+ *     summary: Change password for organisation user
+ *     description: Public endpoint to change password for organisation-owned accounts
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - newPassword
+ *               - confirmPassword
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Organisation user email
+ *               newPassword:
+ *                 type: string
+ *                 format: password
+ *                 minLength: 8
+ *                 description: New password (must contain at least one letter and one number)
+ *               confirmPassword:
+ *                 type: string
+ *                 format: password
+ *                 minLength: 8
+ *                 description: Confirm new password (must match newPassword)
+ *             example:
+ *               email: org@example.com
+ *               newPassword: newpassword1
+ *               confirmPassword: newpassword1
+ *     responses:
+ *       "204":
+ *         description: Password changed successfully
+ *       "400":
+ *         description: Bad request (passwords don't match or validation error)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               code: 400
+ *               message: Passwords do not match
+ *       "404":
+ *         description: Organisation user not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               code: 404
+ *               message: Organisation user not found
+ */
+
+/**
+ * @swagger
+ * /auth/org/login:
+ *   post:
+ *     summary: Login organisation user
+ *     description: Public endpoint to login organisation-owned accounts with email and password
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Organisation user email
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 description: User password
+ *             example:
+ *               email: org@example.com
+ *               password: newpassword1
+ *     responses:
+ *       "200":
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 encryptedUser:
+ *                   $ref: '#/components/schemas/User'
+ *                 tokens:
+ *                   $ref: '#/components/schemas/AuthTokens'
+ *       "401":
+ *         description: Unauthorized (incorrect credentials or password not changed)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               code: 401
+ *               message: Incorrect email or password
  */

@@ -46,6 +46,22 @@ module.exports = router;
  *         schema:
  *           type: string
  *         description: filter by name
+ *       - in: query
+ *         name: stateName
+ *         schema:
+ *           type: string
+ *         description: filter by state name(s) (comma-separated)
+ *         example: 'Lagos,Abia'
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: number
+ *         description: page number
+ *       - in: query
+ *         name: paginate
+ *         schema:
+ *           type: number
+ *         description: records per page
  *     responses:
  *       "200":
  *         description: OK

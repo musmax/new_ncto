@@ -13,8 +13,20 @@ const fetchAllBeneficiaries = catchAsync(async (req, res) => {
     'phoneNumber',
     'stateId',
     'cityId',
+    'hasBeenVerified',
     'createdAt',
     'updatedAt',
+    'stateOfOrigin',
+    'cityOfOrigin',
+    'stateOfResidence',
+    'cityOfResidence',
+    'relationship',
+    'sex',
+    'incomeLevel',
+    'religion',
+    'maritalStatus',
+    'householdSize',
+    'occupation',
   ]);
   const options = pick(req.query, ['page', 'paginate', 'sortBy', 'sortOrder']);
   const beneficiaries = await beneficiaryService.fetchAllBeneficiaries(filter, options);
@@ -46,10 +58,23 @@ const createBeneficiary = catchAsync(async (req, res) => {
   });
 });
 
+const verifyBeneficiaries = catchAsync(async (req, res) => {
+  let { beneficiaryIds } = req.body;
+  if (!Array.isArray(beneficiaryIds)) {
+    beneficiaryIds = [beneficiaryIds];
+  }
+  await beneficiaryService.verifyBeneficiaries(beneficiaryIds);
+  res.status(httpStatus.OK).send({
+    success: true,
+    message: 'Beneficiaries verified successfully',
+  });
+});
+
 module.exports = {
   fetchAllBeneficiaries,
   fetchBeneficiaryById,
   createBeneficiary,
+  verifyBeneficiaries,
 };
 
 

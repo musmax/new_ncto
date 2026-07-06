@@ -16,6 +16,15 @@ const Role = sequelize.define('role', {
     type: DataTypes.BOOLEAN,
     defaultValue: false,
   },
+  type: {
+    type: DataTypes.ENUM('system', 'relief', 'custom'),
+    defaultValue: 'custom',
+    allowNull: false,
+  },
+  organizationId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
 });
 
 module.exports = { Role };

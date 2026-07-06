@@ -7,17 +7,29 @@ const Review = sequelize.define('review', {
     type: DataTypes.ENUM('approved', 'rejected'),
     allowNull: false,
   },
+  type: {
+    type: DataTypes.ENUM('internal', 'external'),
+    allowNull: true,
+  },
   reason: {
     type: DataTypes.TEXT,
     allowNull: true,
   },
   userId: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
   },
   reliefId: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
+  },
+  reliefPaymentSchedulerId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
+  schedulerReviewerId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
   },
 });
 

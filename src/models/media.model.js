@@ -15,6 +15,9 @@ const Media = sequelize.define('media', {
   title: {
     type: DataTypes.STRING,
   },
+  userId: {
+    type: DataTypes.INTEGER,
+  },
 });
 
 sequelizePaginate.paginate(Media);
